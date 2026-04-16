@@ -43,7 +43,7 @@ Shader "Fur/GPU Fur"
                 Name "ShellLit"
                 Tags{"LightMode" = "FurShading"}
 
-                ZWrite Off
+                ZWrite On
                 Blend SrcAlpha OneMinusSrcAlpha
 
                 HLSLPROGRAM
@@ -176,7 +176,7 @@ Shader "Fur/GPU Fur"
                 inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 inputData.positionWS = input.positionWS;
 
-                SETUP_DEBUG_TEXTURE_DATA(inputData, baseUV, _BaseMap);
+                SETUP_DEBUG_TEXTURE_DATA_FOR_TEX(inputData, baseUV, _BaseMap);
 
 
                 half4 color = UniversalFragmentPBR(inputData, surfaceData);

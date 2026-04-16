@@ -1,6 +1,6 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
 
 public class FurShellRenderFeature : ScriptableRendererFeature
@@ -19,47 +19,38 @@ public class FurShellRenderFeature : ScriptableRendererFeature
         public Material FurShellMaterial;
         public int LayerNumber;
 
-        // This method is called before executing the render pass.
-        // It can be used to configure render targets and their clear state. Also to create temporary render target textures.
-        // When empty this render pass will render to the active camera render target.
-        // You should never call CommandBuffer.SetRenderTarget. Instead call <c>ConfigureTarget</c> and <c>ConfigureClear</c>.
-        // The render pipeline will ensure target setup and clearing happens in a performant manner.
-        public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
+        private class PassData
         {
+            
         }
 
         // Here you can implement the rendering logic.
         // Use <c>ScriptableRenderContext</c> to issue drawing commands or execute command buffers
         // https://docs.unity3d.com/ScriptReference/Rendering.ScriptableRenderContext.html
         // You don't have to call ScriptableRenderContext.submit, the render pipeline will call it at specific points in the pipeline.
-        public override void Execute(ScriptableRenderContext context, ref RenderingData renderingData)
+        public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
         {
-            CommandBuffer cmd = CommandBufferPool.Get();
-
-            context.ExecuteCommandBuffer(cmd);
-            cmd.Clear();
-
-            SortingCriteria sortingCriteria = SortingCriteria.CommonTransparent;
-
-
-            for (int i = 0; i < LayerNumber; i++)
+            using var builder = renderGraph.AddRasterRenderPass<PassData>("Fur Shell Render Pass", out var passData);
+            builder.SetRenderFunc<PassData>((data, context) =>
             {
-                Material furMat = new Material(FurShellMaterial.shader);
-                furMat.CopyPropertiesFromMaterial(FurShellMaterial);
-                furMat.SetInt("_LayerNumber", LayerNumber);
-                furMat.SetInt("_Layer", i);
-                Light mainlight = Light.GetLights(LightType.Directional, 0)[renderingData.lightData.mainLightIndex];
-
-                furMat.SetVector("_LightDir", -mainlight.transform.forward);
-
-                DrawingSettings drawingSettings = CreateDrawingSettings(m_ShaderTagId, ref renderingData, sortingCriteria);
-                drawingSettings.overrideMaterial = furMat;
-
-                context.DrawRenderers(renderingData.cullResults, ref drawingSettings, ref m_FilteringSettings);
-            }
-
-            context.ExecuteCommandBuffer(cmd);
-            CommandBufferPool.Release(cmd);
+                SortingCriteria sortingCriteria = SortingCriteria.CommonTransparent;
+                
+                for (int i = 0; i < LayerNumber; i++)
+                {
+                    // Material furMat = new Material(FurShellMaterial.shader);
+                    // furMat.CopyPropertiesFromMaterial(FurShellMaterial);
+                    // furMat.SetInt("_LayerNumber", LayerNumber);
+                    // furMat.SetInt("_Layer", i);
+                    // Light mainlight = Light.GetLights(LightType.Directional, 0)[renderingData.lightData.mainLightIndex];
+                    //
+                    // furMat.SetVector("_LightDir", -mainlight.transform.forward);
+                    //
+                    // DrawingSettings drawingSettings = CreateDrawingSettings(m_ShaderTagId, ref renderingData, sortingCriteria);
+                    // drawingSettings.overrideMaterial = furMat;
+                    //
+                    // context.cmd.DrawRendererList(renderingData.cullResults, ref drawingSettings, ref m_FilteringSettings);
+                }
+            });
         }
 
         // Cleanup any allocated resources that were created during the execution of this render pass.
